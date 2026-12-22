@@ -1,11 +1,13 @@
+import { TrendingDown, TrendingUp } from 'lucide-react'
+import Link from 'next/link'
+import Image from 'next/image'
+
 import { fetcher } from '@/lib/CoinGecko.actions'
 import DataTable from '@/components/DataTable'
 import { CategorySkeleton } from '@/components/skeletons'
 import { cn, formatCurrency, formatPercentage } from '@/lib/utils'
-import { TrendingDown, TrendingUp } from 'lucide-react'
-import Link from 'next/link'
-import Image from 'next/image'
 import CoinsPagination from '@/components/CoinsPagination'
+import { CoinMarketData, DataTableColumn } from '@/type'
 
 interface CoinsContentProps {
   searchParams: Promise<{
@@ -39,10 +41,9 @@ const CoinsContent = async ({ searchParams }: CoinsContentProps) => {
       header: 'Rank',
       cellClassName: 'rank-cell',
       cell: coin => (
-        <>
+        <Link href={`/coins/${coin.id}`} aria-label='View coin'>
           #{coin.market_cap_rank}
-          <Link href={`/coins/${coin.id}`} aria-label='View coin' />
-        </>
+        </Link>
       ),
     },
     {
@@ -50,10 +51,12 @@ const CoinsContent = async ({ searchParams }: CoinsContentProps) => {
       cellClassName: 'token-cell',
       cell: coin => (
         <div className='token-info'>
-          <Image src={coin.image} alt={coin.name} width={36} height={36} />
-          <p>
-            {coin.name} ({coin.symbol.toUpperCase()})
-          </p>
+          <Link href={`/coins/${coin.id}`} aria-label='View coin'>
+            <Image src={coin.image} alt={coin.name} width={36} height={36} />
+            <p>
+              {coin.name} ({coin.symbol.toUpperCase()})
+            </p>
+          </Link>
         </div>
       ),
     },
@@ -104,7 +107,7 @@ const CoinsContent = async ({ searchParams }: CoinsContentProps) => {
 
         <DataTable
           columns={columns}
-          data={coins?.splice(0, 10)}
+          data={coins?.slice(0, 10)}
           rowKey={coin => coin.id}
           tableClassName='coin-table'
         />

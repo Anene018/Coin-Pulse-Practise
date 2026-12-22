@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import CoinsContent from './CoinsContent'
+import CoinsContent from '../../components/ui/CoinsContent'
 import { CategorySkeleton } from '@/components/skeletons'
 
 interface NextPageProps {

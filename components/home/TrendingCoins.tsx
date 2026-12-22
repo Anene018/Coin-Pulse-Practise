@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import Link from 'next/link'
 import Image from 'next/image'
 import { TrendingCoinsSkeleton } from '../skeletons'
+import { DataTableColumn, TrendingCoin } from '@/type'
 
 const TrendingCoins = async () => {
   let trendingCoins

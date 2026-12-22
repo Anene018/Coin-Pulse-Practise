@@ -1,11 +1,12 @@
 'use client'
-import { cn } from 'cn'
+import { usePathname } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+
+import NavLink from './NavLinks'
+import SearchCoin from './SearchCoin'
 
 const Header = () => {
-  const pathname = usePathname()
   return (
     <header>
       <div className='main-container inner'>
@@ -14,24 +15,13 @@ const Header = () => {
         </Link>
 
         <nav>
-          <Link
-            href='/'
-            className={cn('nav-link', {
-              'is-active': pathname === '/',
-              'is-home': true,
-            })}
-          >
+          <NavLink href='/' className='is-home'>
             Home
-          </Link>
-          <p>Search Modal</p>
-          <Link
-            href='/coins'
-            className={cn('nav-link', {
-              'is-active': pathname === '/coins',
-            })}
-          >
-            All Coins
-          </Link>
+          </NavLink>
+
+          <SearchCoin />
+
+          <NavLink href='/coins'>All Coins</NavLink>
         </nav>
       </div>
     </header>

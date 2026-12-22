@@ -6,7 +6,7 @@ type OHLCData = [number, number, number, number, number]
 // }
 
 interface NextPageProps {
-  params: Promise<{ [key: string]: string | string[] | undefined }>
+  params: Promise<{ [key: string]: string }>
   searchParams: Promise<{
     [key: string]: string | string[] | undefined
   }>
@@ -245,7 +245,7 @@ interface LiveCoinHeaderProps {
   priceChange24h: number
 }
 
-interface Category {
+interface Kategory {
   name: string
   top_3_coins: string[]
   market_cap_change_24h: number
@@ -262,7 +262,7 @@ interface UseCoinGeckoWebSocketProps {
 
 interface UseCoinGeckoWebSocketReturn {
   price: ExtendedPriceData | null
-  trades: Trade[]
+  trades: TraBinanceTradede[]
   ohlcv: OHLCData | null
   isConnected: boolean
 }
@@ -315,6 +315,10 @@ interface CoinGeckoErrorBody {
   error?: string
 }
 
+interface BinanceErrorBody {
+  code?: number
+  msg?: string
+}
 type QueryParams = Record<string, string | number | boolean | undefined>
 
 interface PoolData {
@@ -323,3 +327,132 @@ interface PoolData {
   name: string
   network: string
 }
+
+import type { UTCTimestamp } from 'lightweight-charts'
+
+export type BinanceInterval =
+  | '1s'
+  | '1m'
+  | '3m'
+  | '5m'
+  | '15m'
+  | '30m'
+  | '1h'
+  | '2h'
+  | '4h'
+  | '6h'
+  | '8h'
+  | '12h'
+  | '1d'
+  | '3d'
+  | '1w'
+  | '1M'
+
+export interface UseBinanceWebSocketProps {
+  /** Spot symbol, e.g. 'BTCUSDT' (case-insensitive) */
+  symbol: string
+  interval?: BinanceInterval
+  maxTrades?: number
+}
+
+export interface UseBinanceWebSocketReturn {
+  price: BinancePriceData | null
+  trades: BinanceTrade[]
+  /** Latest live candle. Pass straight to series.update() */
+  ohlcv: BinanceCandle | null
+  isConnected: boolean
+}
+
+export interface BinancePriceData {
+  symbol: string
+  usd: number // last price
+  priceChange24h: number
+  priceChangePercent24h: number
+  high24h: number
+  low24h: number
+  volume24h: number // base asset
+  quoteVolume24h: number // quote asset (USDT)
+  timestamp: number // ms
+}
+
+export interface BinanceTrade {
+  id: number
+  price: number
+  amount: number
+  value: number // price * amount
+  timestamp: number // ms
+  type: 'buy' | 'sell' // taker side
+}
+
+/** Compatible with lightweight-charts OhlcData (extra fields are ignored by the chart) */
+export interface BinanceCandle {
+  time: UTCTimestamp // seconds
+  open: number
+  high: number
+  low: number
+  close: number
+  volume: number
+  isClosed: boolean
+}
+
+/* ---------- Raw Binance payloads ---------- */
+
+export interface BinanceStreamEnvelope<T = BinanceStreamEvent> {
+  stream: string
+  data: T
+}
+
+export interface BinanceTradeEvent {
+  e: 'trade'
+  E: number
+  s: string
+  t: number // trade id
+  p: string // price
+  q: string // quantity
+  T: number // trade time
+  m: boolean // true => buyer is the maker => taker SOLD
+}
+
+export interface BinanceTickerEvent {
+  e: '24hrTicker'
+  E: number
+  s: string
+  p: string // price change
+  P: string // price change percent
+  c: string // last price
+  h: string // high
+  l: string // low
+  v: string // base volume
+  q: string // quote volume
+}
+
+export interface BinanceKlineEvent {
+  e: 'kline'
+  E: number
+  s: string
+  k: {
+    t: number // open time (ms)
+    T: number // close time (ms)
+    i: string // interval
+    o: string
+    c: string
+    h: string
+    l: string
+    v: string
+    x: boolean // is this kline closed?
+  }
+}
+
+export type BinanceStreamEvent = BinanceTradeEvent | BinanceTickerEvent | BinanceKlineEvent
+
+/** Row returned by GET /api/v3/klines */
+export type BinanceKlineRow = [
+  number, // 0 open time
+  string, // 1 open
+  string, // 2 high
+  string, // 3 low
+  string, // 4 close
+  string, // 5 volume
+  number, // 6 close time
+  ...unknown[],
+]

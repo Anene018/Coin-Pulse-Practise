@@ -3,6 +3,7 @@ import { formatCurrency } from '@/lib/utils'
 import Image from 'next/image'
 import { OverviewSkeleton } from '../skeletons'
 import CandleStickChart from '../CandleStickChart'
+import { CoinDetailsData, OHLCData } from '@/type'
 
 const Overview = async () => {
   try {

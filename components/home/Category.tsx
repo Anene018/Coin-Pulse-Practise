@@ -5,18 +5,19 @@ import { formatCurrency, formatPercentage } from '@/lib/utils'
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
 import { TrendingDown, TrendingUp } from 'lucide-react'
+import { DataTableColumn, Kategory } from '@/type'
 
 const Category = async () => {
   let categories
 
   try {
-    categories = await fetcher<Category[]>('/coins/categories')
+    categories = await fetcher<Kategory[]>('/coins/categories')
   } catch (error) {
     console.error('Error fetching categories', error)
     return <CategorySkeleton />
   }
 
-  const columns: DataTableColumn<Category>[] = [
+  const columns: DataTableColumn<Kategory>[] = [
     {
       header: 'Category',
       cellClassName: 'category-cell',

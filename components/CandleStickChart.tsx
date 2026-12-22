@@ -1,8 +1,15 @@
 'use client'
 
-import { getCandlestickConfig, getChartConfig, PERIOD_BUTTONS, PERIOD_CONFIG } from '@/constants'
+import {
+  getCandlestickConfig,
+  getChartConfig,
+  LIVE_INTERVAL_BUTTONS,
+  PERIOD_BUTTONS,
+  PERIOD_CONFIG,
+} from '@/constants'
 import { fetcher } from '@/lib/CoinGecko.actions'
 import { convertOHLCData } from '@/lib/utils'
+import { CandlestickChartProps, OHLCData, Period } from '@/type'
 import { CandlestickSeries, createChart, IChartApi, ISeriesApi } from 'lightweight-charts'
 import { useEffect, useRef, useState, useTransition } from 'react'
 
@@ -12,10 +19,15 @@ const CandleStickChart = ({
   coinId,
   height = 360,
   initialPeriod = 'daily',
+  liveOhlcv = null,
+  mode = 'historical',
+  liveInterval,
+  setLiveInterval,
 }: CandlestickChartProps) => {
   const chartContainerRef = useRef<HTMLDivElement | null>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
+  const prevOhlcDataLength = useRef<number>(data?.length || 0)
   const [loading, setLoading] = useState<boolean>(false)
   const [period, setPeriod] = useState<Period>(initialPeriod)
   const [ohlcData, setOhlcData] = useState<OHLCData[]>(data ?? [])
@@ -31,20 +43,19 @@ const CandleStickChart = ({
         precision: 'full',
       })
 
-      setOhlcData(newData ?? [])
+      startTransition(() => {
+        setOhlcData(newData ?? [])
+      })
     } catch (error) {
       console.error('Error fetching OHLC data', error)
     }
   }
 
-  const handlePeriodChange = (newPeriod: Period) => {
+  const handlePeriodChange = async (newPeriod: Period) => {
     if (newPeriod === period) return
     // TODO UPDATE PERIOD
-
-    startTransition(async () => {
-      setPeriod(newPeriod)
-      await fetchOHLCData(newPeriod)
-    })
+    setPeriod(newPeriod)
+    await fetchOHLCData(newPeriod)
   }
 
   useEffect(() => {
@@ -61,6 +72,7 @@ const CandleStickChart = ({
     const conervtedToSeconds = ohlcData.map(
       item => [Math.floor(item[0] / 1000), item[1], item[2], item[3], item[4]] as OHLCData,
     )
+
     series.setData(convertOHLCData(conervtedToSeconds))
     chart.timeScale().fitContent()
     candleSeriesRef.current = series
@@ -87,10 +99,34 @@ const CandleStickChart = ({
       item => [Math.floor(item[0] / 1000), item[1], item[2], item[3], item[4]] as OHLCData,
     )
 
-    const converted = convertOHLCData(conervtedToSeconds)
+    let merged: OHLCData[]
+
+    if (liveOhlcv) {
+      const liveTimeStamp = conervtedToSeconds[0]
+      const lastHistoryCandle = conervtedToSeconds[conervtedToSeconds.length - 1]
+
+      if (lastHistoryCandle && lastHistoryCandle[0] === liveTimeStamp) {
+        merged = [...conervtedToSeconds.slice(0, -1), liveOhlcv]
+      } else {
+        merged = [...conervtedToSeconds, liveOhlcv]
+      }
+    } else {
+      merged = conervtedToSeconds
+    }
+
+    // this is to show that you want to render it in an ascending order
+    merged.sort((a, b) => a[0] - b[0])
+
+    const converted = convertOHLCData(merged)
     candleSeriesRef.current?.setData(converted)
-    chartRef.current?.timeScale().fitContent()
-  }, [ohlcData, period])
+
+    const dataChanged = prevOhlcDataLength !== ohlcData.length
+
+    if (dataChanged || mode === 'historical') {
+      chartRef.current?.timeScale().fitContent()
+      prevOhlcDataLength.current = ohlcData.length
+    }
+  }, [ohlcData, period, liveOhlcv, mode])
 
   return (
     <div id='candlestick-chart'>
@@ -112,6 +148,24 @@ const CandleStickChart = ({
             )
           })}
         </div>
+
+        {liveInterval && (
+          <div className='button-group'>
+            <span className='mx-2 text-sm font-medium text-purple-100/50'>Update Frequency:</span>
+            {LIVE_INTERVAL_BUTTONS.map(({ label, value }) => {
+              return (
+                <button
+                  className={liveInterval === value ? 'config-button-active' : 'config-button'}
+                  key={value}
+                  onClick={() => setLiveInterval && setLiveInterval(value)}
+                  disabled={isPending}
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+        )}
       </div>
       <div ref={chartContainerRef} className='chart' style={{ height }} />
     </div>
